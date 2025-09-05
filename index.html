@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>tarea :b</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <style>
+    :root{
+      --bg:#0e1316; --panel:#141b20; --muted:#91a0ad; --text:#eaf2f8; --accent:#27e0a7; --accent-2:#6aa7ff; --danger:#ff6b6b;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0e1316,#0a0f12);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial,sans-serif}
+    header{position:sticky;top:0;z-index:50;background:rgba(14,19,22,.8);backdrop-filter:blur(8px);border-bottom:1px solid #16222b}
+    .container{max-width:1100px;margin:0 auto;padding:24px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:36px;height:36px;border-radius:10px;background:radial-gradient(circle at 30% 30%,var(--accent),#0df);box-shadow:0 0 25px rgba(39,224,167,.35)}
+    h1{font-size:1.3rem;margin:0}
+    nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .tab{padding:10px 14px;border:1px solid #20303a;background:#121a1f;border-radius:12px;color:#cfe7f7;cursor:pointer}
+    .tab.active{background:linear-gradient(90deg,rgba(39,224,167,.15),rgba(106,167,255,.15));border-color:#25414e}
+
+    .grid{display:grid;gap:18px}
+    @media(min-width:900px){.grid-2{grid-template-columns:1.2fr .8fr}}
+    .card{background:var(--panel);border:1px solid #1c2932;border-radius:16px;padding:18px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+    .card h2{margin:0 0 10px;font-size:1.1rem}
+    .muted{color:var(--muted);font-size:.95rem}
+    .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid #21313b;background:#10171c;font-size:.8rem}
+    .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid #23323c;background:#111920;font-size:.85rem}
+    .pill{padding:6px 10px;border-radius:999px;background:#0f151a;border:1px solid #21313b}
+    .btn{cursor:pointer;user-select:none;padding:10px 14px;border-radius:12px;border:1px solid #22414e;background:linear-gradient(180deg,#0f1b20,#0c161a);color:var(--text);font-weight:600}
+    .btn.primary{background:linear-gradient(180deg,#0fe0a7,#11c6e4);color:#09231e;border:none}
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+    input,select,textarea{width:100%;padding:10px 12px;border-radius:12px;background:#0f171c;border:1px solid #23323c;color:var(--text)}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .row > *{flex:1}
+
+    .symptoms{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;max-height:340px;overflow:auto}
+    .symptom{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #22323b;background:#0f171c;border-radius:12px}
+    .symptom input{width:auto}
+
+    .results{display:grid;gap:10px}
+    .result{padding:12px;border-radius:12px;border:1px solid #243742;background:#0f171c}
+    .result strong{font-size:1rem}
+
+    .list{display:grid;gap:10px}
+    .item{display:grid;gap:6px;padding:12px;border-radius:12px;border:1px solid #21313b;background:#0f171c}
+    .item .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .tag{font-size:.8rem;border:1px solid #24414d;padding:2px 8px;border-radius:999px}
+
+    #map{height:420px;border-radius:16px;border:1px solid #21313b;overflow:hidden}
+
+    footer{padding:24px;color:#86a0b2;text-align:center}
+    .disclaimer{border-left:3px solid var(--accent);padding:10px 12px;background:#0f171c;border-radius:8px}
+  </style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <div class="brand"><div class="logo"></div><h1>tarea</h1></div>
+    <nav>
+      <button class="tab active" data-tab="simulador">Simulador</button>
+      <button class="tab" data-tab="directorio">Directorio</button>
+      <button class="tab" data-tab="mapa">Mapa</button>
+      <button class="tab" data-tab="admin">Admin</button>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <section id="simulador" class="grid grid-2">
+    <div class="card">
+      <h2>Selecciona hasta 4 síntomas</h2>
+      <p class="muted">Marca tus síntomas. El sistema sugiere posibles condiciones (no reemplaza atención médica).</p>
+      <div class="row">
+        <input id="searchSym" placeholder="Buscar síntoma... (ej. fiebre)"/>
+        <div class="pill"><span id="countSel">0</span>/4 seleccionados</div>
+      </div>
+      <div id="symptoms" class="symptoms" aria-live="polite"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="btnClear" class="btn">Limpiar</button>
+        <button id="btnDiagnose" class="btn primary" disabled>Buscar diagnóstico</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Resultado</h2>
+      <div id="results" class="results">
+        <div class="disclaimer muted">Esto es un orientador educativo. Si presentas síntomas graves (dificultad para respirar, dolor en el pecho, confusión, desmayo) busca urgencias.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="directorio" class="grid" style="display:none">
+    <div class="card">
+      <h2>Contactos de médicos y farmacias</h2>
+      <div class="row">
+        <select id="filterCity"></select>
+        <select id="filterType">
+          <option value="all">Todos</option>
+          <option value="doctor">Médicos</option>
+          <option value="pharmacy">Farmacias</option>
+        </select>
+        <input id="searchDir" placeholder="Buscar por nombre o especialidad..."/>
+      </div>
+    </div>
+    <div id="directoryList" class="list"></div>
+  </section>
+
+  <section id="mapa" style="display:none" class="grid">
+    <div class="card">
+      <h2>Ubicaciones cercanas</h2>
+      <p class="muted">Activa tu ubicación para calcular distancia. Marcadores: médicos y farmacias del directorio.</p>
+      <div id="map"></div>
+    </div>
+  </section>
+
+  <section id="admin" style="display:none" class="grid grid-2">
+    <div class="card">
+      <h2>Agregar contacto</h2>
+      <div class="row"><input id="a_name" placeholder="Nombre / Farmacia" /><select id="a_type"><option value="doctor">Médico</option><option value="pharmacy">Farmacia</option></select></div>
+      <div class="row"><input id="a_city" placeholder="Ciudad" /><input id="a_specialty" placeholder="Especialidad / Servicios" /></div>
+      <div class="row"><input id="a_phone" placeholder="Teléfono" /><input id="a_whatsapp" placeholder="WhatsApp (opcional)" /></div>
+      <div class="row"><input id="a_address" placeholder="Dirección" /></div>
+      <div class="row"><input id="a_lat" placeholder="Latitud" /><input id="a_lng" placeholder="Longitud" /></div>
+      <button id="btnAdd" class="btn primary" style="margin-top:8px">Guardar en BD local</button>
+      <p class="muted" style="margin-top:8px">Se guarda en <strong>localStorage</strong>. Puedes exportar e importar.</p>
+      <div class="row">
+        <button id="btnExport" class="btn">Exportar JSON</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none" />
+        <button id="btnImport" class="btn">Importar JSON</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Datos del sistema</h2>
+      <p class="muted">ustedes hacen esto.</p>
+      <pre id="stats" style="white-space:pre-wrap"></pre>
+    </div>
+  </section>
+</main>
+
+<footer>
+ Hecho por Juan Esteban Betancur Vasquez.
+</footer>
+
+<script>
+
+const DISEASES = [
+  {name:"Gripe (influenza)", urgent:false,
+   symptoms:["fiebre","tos","dolor de garganta","dolor muscular","congestión","fatiga","escalofríos"],
+   advice:"Reposo, hidratación, analgésicos/antitérmicos habituales. Consulta si dura >7 días o hay empeoramiento."},
+  {name:"Resfriado común", urgent:false,
+   symptoms:["congestión","estornudos","goteo nasal","tos","dolor de garganta","lagrimeo"],
+   advice:"Lavado nasal, hidratación, miel/té para la tos. Normalmente leve."},
+  {name:"COVID-19", urgent:true,
+   symptoms:["fiebre","tos","falta de aire","dolor de cabeza","dolor muscular","pérdida de olfato","dolor de garganta","fatiga"],
+   advice:"Aíslate y consulta según guías locales. Si hay dificultad respiratoria, busca urgencias."},
+  {name:"Gastroenteritis", urgent:false,
+   symptoms:["diarrea","náuseas","vómito","dolor abdominal","fiebre","malestar"],
+   advice:"Hidratación oral; si hay sangre en heces, fiebre alta o deshidratación, consulta."},
+  {name:"Migraña", urgent:false,
+   symptoms:["dolor de cabeza","náuseas","vómito","sensibilidad a la luz","aura"],
+   advice:"Descanso en lugar oscuro, analgésicos habituales. Si es nueva o muy intensa, consulta."},
+  {name:"Alergia / rinitis alérgica", urgent:false,
+   symptoms:["estornudos","picazón nasal","goteo nasal","congestión","lagrimeo","picazón ocular"],
+   advice:"Evitar alérgenos; antihistamínicos OTC pueden ayudar. Consulta si es persistente."},
+  {name:"Amigdalitis", urgent:false,
+   symptoms:["dolor de garganta","fiebre","amígdalas inflamadas","placas en amígdalas","mal aliento"],
+   advice:"Gárgaras y analgésicos. Si hay fiebre alta o placas, requiere evaluación médica."},
+  {name:"Neumonía", urgent:true,
+   symptoms:["fiebre","tos","flema","dolor torácico","falta de aire","escalofríos"],
+   advice:"Consulta prioritaria. Si hay dificultad respiratoria o saturación baja, urgencias."},
+  {name:"ITU (infección urinaria)", urgent:false,
+   symptoms:["ardor al orinar","orinar frecuente","dolor pélvico","orina turbia","mal olor","fiebre"],
+   advice:"Aumento de líquidos y evaluación médica; puede requerir antibiótico."},
+  {name:"Dengue", urgent:true,
+   symptoms:["fiebre","dolor muscular","dolor detrás de los ojos","dolor de cabeza","sarpullido","náuseas"],
+   advice:"Evita AINES; hidratación y consulta. Vigila signos de alarma (sangrado, dolor abdominal intenso)."},
+];
+
+const CONTACTS_DEFAULT = [
+  {id:1,type:"doctor",name:"Dra. Laura Pérez",city:"Bogotá",specialty:"Medicina general",phone:"+57 300 123 4567",whatsapp:"+573001234567",address:"Cll 72 #10-10",lat:4.6619,lng:-74.0597},
+  {id:2,type:"pharmacy",name:"Farmacia Central",city:"Bogotá",specialty:"24 horas",phone:"(1) 555 1234",whatsapp:"",address:"Cra 15 #78-20",lat:4.6611,lng:-74.0573},
+  {id:3,type:"doctor",name:"Dr. Andrés Gómez",city:"Medellín",specialty:"Pediatría",phone:"+57 301 987 6543",whatsapp:"+573019876543",address:"Av. El Poblado 123",lat:6.2088,lng:-75.5672},
+  {id:4,type:"pharmacy",name:"Droguería La 80",city:"Medellín",specialty:"Domicilios",phone:"(4) 444 1234",whatsapp:"",address:"Cll 44 #80-10",lat:6.2569,lng:-75.5941},
+  {id:5,type:"doctor",name:"Dra. María Ruiz",city:"Cali",specialty:"Ginecología",phone:"+57 302 765 4321",whatsapp:"",address:"Cll 5 # 38-10",lat:3.4286,lng:-76.5426},
+  {id:6,type:"pharmacy",name:"Farmacia San Juan",city:"Cali",specialty:"Genéricos",phone:"(2) 666 1234",whatsapp:"",address:"Cra 100 #13-20",lat:3.3951,lng:-76.5305},
+];
+
+const tabs = document.querySelectorAll('.tab');
+const sections = {simulador:document.getElementById('simulador'), directorio:document.getElementById('directorio'), mapa:document.getElementById('mapa'), admin:document.getElementById('admin')};
+tabs.forEach(t=>t.addEventListener('click',()=>{
+  tabs.forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  Object.values(sections).forEach(s=>s.style.display='none');
+  sections[t.dataset.tab].style.display='grid';
+  if(t.dataset.tab==='mapa') setTimeout(initMap, 50);
+}));
+
+const SYMPTOMS = [...new Set(DISEASES.flatMap(d=>d.symptoms))].sort((a,b)=>a.localeCompare(b));
+const elSymptoms = document.getElementById('symptoms');
+const elSearchSym = document.getElementById('searchSym');
+const elCountSel = document.getElementById('countSel');
+const elBtnDiag = document.getElementById('btnDiagnose');
+const elBtnClear = document.getElementById('btnClear');
+const elResults = document.getElementById('results');
+
+let selected = new Set();
+
+function renderSymptoms(filter=''){
+  elSymptoms.innerHTML='';
+  SYMPTOMS.filter(s=>s.toLowerCase().includes(filter.toLowerCase())).forEach(sym=>{
+    const id = 'sym_'+sym.replace(/[^a-z0-9]+/gi,'_');
+    const div = document.createElement('label');
+    div.className='symptom';
+    div.innerHTML = `<input type="checkbox" id="${id}" ${selected.has(sym)?'checked':''}/> <span>${sym}</span>`;
+    const input = div.querySelector('input');
+    input.addEventListener('change',()=>{
+      if(input.checked){
+        if(selected.size>=4){ input.checked=false; pulseCount(); return; }
+        selected.add(sym);
+      }else{ selected.delete(sym); }
+      updateCount();
+    });
+    elSymptoms.appendChild(div);
+  });
+}
+
+function pulseCount(){
+  elCountSel.style.color = 'var(--danger)';
+  setTimeout(()=> elCountSel.style.color = 'var(--text)', 500);
+}
+
+function updateCount(){
+  elCountSel.textContent = selected.size;
+  elBtnDiag.disabled = selected.size===0;
+}
+
+function diagnose(){
+  const picks = [...selected];
+  const scored = DISEASES.map(d=>{
+    const matches = d.symptoms.filter(s=>picks.includes(s)).length;
+    const coverage = matches / Math.max(1, picks.length);
+    const specificity = matches / d.symptoms.length;
+    const score = coverage*0.7 + specificity*0.3; 
+    return {...d, matches, score};
+  }).filter(x=>x.matches>0)
+    .sort((a,b)=>b.score-a.score)
+    .slice(0,3);
+
+  elResults.innerHTML = '';
+  if(scored.length===0){
+    elResults.innerHTML = `<div class="result">No se encontraron coincidencias. Intenta con otros síntomas.</div>`;
+    return;
+  }
+  scored.forEach((r,i)=>{
+    const pct = Math.round(r.score*100);
+    const urgent = r.urgent?`<span class="badge" style="border-color:#452; background:#20150f"><span style="width:8px;height:8px;border-radius:999px;background:var(--danger);display:inline-block"></span> Prioritario</span>`:'';
+    const el = document.createElement('div');
+    el.className='result';
+    el.innerHTML = `
+      <strong>${i+1}. ${r.name}</strong> ${urgent}
+      <div class="muted">Coincidencia estimada: <span class="chip">${pct}%</span></div>
+      <div class="muted">Síntomas coincidentes: ${r.matches} · Total condición: ${r.symptoms.length}</div>
+      <details style="margin-top:6px"><summary>Recomendación</summary><div style="margin-top:6px">${r.advice}</div></details>
+    `;
+    elResults.appendChild(el);
+  });
+}
+
+elSearchSym.addEventListener('input', e=>renderSymptoms(e.target.value));
+elBtnDiag.addEventListener('click', diagnose);
+elBtnClear.addEventListener('click', ()=>{ selected.clear(); updateCount(); renderSymptoms(elSearchSym.value); elResults.innerHTML='<div class="disclaimer muted">Esto es un orientador educativo. Si presentas síntomas graves (dificultad para respirar, dolor en el pecho, confusión, desmayo) busca urgencias.</div>'; });
+renderSymptoms();
+updateCount();
+
+const LS_KEY = 'salud_facil_contacts_v1';
+function loadContacts(){
+  const saved = JSON.parse(localStorage.getItem(LS_KEY)||'null');
+  return saved && Array.isArray(saved) ? saved : CONTACTS_DEFAULT;
+}
+function saveContacts(arr){ localStorage.setItem(LS_KEY, JSON.stringify(arr)); }
+
+let CONTACTS = loadContacts();
+
+const elList = document.getElementById('directoryList');
+const elFilterCity = document.getElementById('filterCity');
+const elFilterType = document.getElementById('filterType');
+const elSearchDir = document.getElementById('searchDir');
+
+function uniqueCities(){ return [...new Set(CONTACTS.map(c=>c.city))].sort((a,b)=>a.localeCompare(b)); }
+function fillCities(){
+  elFilterCity.innerHTML = '<option value="all">Todas las ciudades</option>' + uniqueCities().map(c=>`<option value="${c}">${c}</option>`).join('');
+}
+function renderDirectory(){
+  const t = elFilterType.value;
+  const city = elFilterCity.value;
+  const q = elSearchDir.value.toLowerCase();
+  const items = CONTACTS.filter(c=>
+    (t==='all'||c.type===t) && (city==='all'||c.city===city) &&
+    (`${c.name} ${c.specialty}`.toLowerCase().includes(q))
+  );
+  elList.innerHTML = '';
+  if(items.length===0){ elList.innerHTML = '<div class="muted">Sin resultados.</div>'; return; }
+  items.forEach(c=>{
+    const el = document.createElement('div');
+    el.className='item';
+    const tagTxt = c.type==='doctor' ? 'Médico' : 'Farmacia';
+    const whats = c.whatsapp ? `<a class="btn" href="https://wa.me/${c.whatsapp.replace(/[^0-9]/g,'')}" target="_blank">WhatsApp</a>` : '';
+    el.innerHTML = `
+      <div class="top">
+        <div><strong>${c.name}</strong> <span class="tag">${tagTxt}</span></div>
+        <div class="muted">${c.city}</div>
+      </div>
+      <div class="muted">${c.specialty||''}</div>
+      <div class="row">
+        <a class="btn" href="tel:${c.phone}">Llamar</a>
+        ${whats}
+        <a class="btn" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address+' '+c.city)}">Ver en Maps</a>
+      </div>
+      <div class="muted">${c.address}</div>
+    `;
+    elList.appendChild(el);
+  });
+}
+fillCities();
+renderDirectory();
+[elFilterCity, elFilterType].forEach(el=>el.addEventListener('change', renderDirectory));
+elSearchDir.addEventListener('input', renderDirectory);
+
+let map, userMarker, markersLayer;
+function initMap(){
+  if(map) { map.invalidateSize(); return; }
+  map = L.map('map').setView([4.65,-74.06], 6);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap'}).addTo(map);
+  markersLayer = L.layerGroup().addTo(map);
+  renderMarkers();
+ 
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(pos=>{
+      const {latitude, longitude} = pos.coords;
+      if(userMarker) map.removeLayer(userMarker);
+      userMarker = L.marker([latitude, longitude], {title:'Tu ubicación'}).addTo(map);
+      userMarker.bindPopup('Tu ubicación');
+      map.setView([latitude, longitude], 12);
+    });
+  }
+}
+function renderMarkers(){
+  markersLayer.clearLayers();
+  CONTACTS.forEach(c=>{
+    if(typeof c.lat!=="number"||typeof c.lng!=="number") return;
+    const color = c.type==='doctor'? 'var(--accent-2)' : 'var(--accent)';
+    const marker = L.circleMarker([c.lat,c.lng], {radius:8, color:'#2a3b46', weight:1, fillOpacity:.9});
+    marker.setStyle({fillColor: c.type==='doctor'? '#5a9bff' : '#27e0a7'});
+    marker.bindPopup(`<strong>${c.name}</strong><br>${c.type==='doctor'?'Médico':'Farmacia'}<br>${c.address}, ${c.city}<br><a target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address+' '+c.city)}">Abrir en Maps</a>`);
+    marker.addTo(markersLayer);
+  });
+}
+
+function nextId(){ return Math.max(0, ...CONTACTS.map(c=>c.id||0)) + 1; }
+function addContact(){
+  const c = {
+    id: nextId(),
+    type: document.getElementById('a_type').value,
+    name: document.getElementById('a_name').value.trim(),
+    city: document.getElementById('a_city').value.trim(),
+    specialty: document.getElementById('a_specialty').value.trim(),
+    phone: document.getElementById('a_phone').value.trim(),
+    whatsapp: document.getElementById('a_whatsapp').value.trim(),
+    address: document.getElementById('a_address').value.trim(),
+    lat: parseFloat(document.getElementById('a_lat').value),
+    lng: parseFloat(document.getElementById('a_lng').value),
+  };
+  if(!c.name || !c.city){ alert('Nombre y ciudad son obligatorios'); return; }
+  CONTACTS.push(c); saveContacts(CONTACTS); fillCities(); renderDirectory(); renderMarkers(); updateStats(); clearAdminForm();
+}
+function clearAdminForm(){
+  ['a_name','a_city','a_specialty','a_phone','a_whatsapp','a_address','a_lat','a_lng'].forEach(id=>document.getElementById(id).value='');
+}
+
+document.getElementById('btnAdd').addEventListener('click', addContact);
+
+document.getElementById('btnExport').addEventListener('click',()=>{
+  const blob = new Blob([JSON.stringify(CONTACTS,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), {href:url, download:'contactos_salud.json'});
+  a.click(); URL.revokeObjectURL(url);
+});
+
+document.getElementById('btnImport').addEventListener('click',()=>document.getElementById('importFile').click());
+
+document.getElementById('importFile').addEventListener('change', async (e)=>{
+  const file = e.target.files[0]; if(!file) return;
+  try{
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if(!Array.isArray(data)) throw new Error('Formato inválido');
+    CONTACTS = data; saveContacts(CONTACTS); fillCities(); renderDirectory(); renderMarkers(); updateStats();
+    alert('Importado correctamente');
+  }catch(err){ alert('Error al importar: '+err.message); }
+});
+
+const elStats = document.getElementById('stats');
+function updateStats(){
+  const resume = {
+    sintomas: SYMPTOMS.length,
+    condiciones: DISEASES.length,
+    contactos: CONTACTS.length,
+    ciudades: uniqueCities(),
+    medicos: CONTACTS.filter(x=>x.type==='doctor').length,
+    farmacias: CONTACTS.filter(x=>x.type==='pharmacy').length,
+  };
+  elStats.textContent = JSON.stringify(resume, null, 2);
+}
+updateStats();
+
+</script>
+</body>
+</html>
